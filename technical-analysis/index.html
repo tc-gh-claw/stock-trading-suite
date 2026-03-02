@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技術分析工具 | TechAnalyzer Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --bg-hover: #30363d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --border: #30363d;
+            --green: #3fb950;
+            --red: #f85149;
+            --blue: #58a6ff;
+            --purple: #a371f7;
+            --orange: #d29922;
+            --cyan: #39c5cf;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .logo-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .logo-text span {
+            color: var(--purple);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            min-width: 300px;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            outline: none;
+            width: 100%;
+            font-size: 0.9rem;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            height: calc(100vh - 60px);
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 240px 1fr;
+            }
+            .right-panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .left-panel {
+                display: none;
+            }
+        }
+
+        .left-panel {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .watchlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .watchlist-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .watchlist-item.active {
+            background: rgba(163, 113, 247, 0.15);
+            border-left: 3px solid var(--purple);
+        }
+
+        .stock-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .stock-symbol {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .stock-price {
+            text-align: right;
+        }
+
+        .price-value {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .price-change {
+            font-size: 0.75rem;
+        }
+
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .timeframes {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .tf-btn {
+            padding: 0.375rem 0.75rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.15s;
+        }
+
+        .tf-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tf-btn.active {
+            background: var(--purple);
+            color: white;
+        }
+
+        .chart-tools {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .tool-btn {
+            padding: 0.375rem 0.625rem;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .tool-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tool-btn.active {
+            background: var(--blue);
+            color: white;
+            border-color: var(--blue);
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            background: var(--bg-primary);
+        }
+
+        #chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .indicators-bar {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .indicator-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.15s;
+        }
+
+        .indicator-toggle:hover {
+            background: var(--bg-hover);
+        }
+
+        .indicator-toggle.active {
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--blue);
+        }
+
+        .indicator-color {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .right-panel {
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            overflow-y: auto;
+        }
+
+        .stock-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stock-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stock-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .price-display {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .current-price {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .stat-value {
+            font-weight: 600;
+        }
+
+        .signals-panel {
+            padding: 1rem;
+        }
+
+        .signal-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            background: var(--bg-tertiary);
+        }
+
+        .signal-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .signal-icon.buy {
+            background: rgba(63, 185, 80, 0.2);
+        }
+
+        .signal-icon.sell {
+            background: rgba(248, 81, 73, 0.2);
+        }
+
+        .signal-icon.neutral {
+            background: rgba(139, 148, 158, 0.2);
+        }
+
+        .signal-content {
+            flex: 1;
+        }
+
+        .signal-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .signal-desc {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .signal-strength {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .strength-strong {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--green);
+        }
+
+        .strength-weak {
+            background: rgba(210, 153, 34, 0.2);
+            color: var(--orange);
+        }
+
+        .technical-summary {
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .positive { color: var(--green); }
+        .negative { color: var(--red); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .indicator-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .indicator-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .indicator-option:hover {
+            background: var(--bg-hover);
+        }
+
+        .indicator-checkbox {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .indicator-option.active .indicator-checkbox {
+            background: var(--purple);
+            border-color: var(--purple);
+        }
+
+        .indicator-info h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .indicator-info p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">📊</div>
+            <div class="logo-text">TechAnalyzer <span>Pro</span></div>
+        </div>
+        <div class="search-box">
+            <span>🔍</span>
+            <input type="text" placeholder="搜尋股票代碼 (例如: 0700.HK, AAPL)" id="searchInput">
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Panel: Watchlist -->
+        <aside class="left-panel">
+            <div class="panel-section">
+                <div class="panel-title">自選股票</div>
+                <div id="watchlist">
+                    <!-- Dynamic watchlist items -->
+                </div>
+            </div>
+            <div class="panel-section">
+                <div class="panel-title">熱門港股</div>
+                <div class="watchlist-item">
+                    <div>
+                        <div class="stock-name">騰訊控股</div>
+                        <div class="stock-symbol">0700.HK</div>
+                    </div>
+                    <div class="stock-price">
+                        <div class="price-value">412.40</div>
+                        <div class="price-change positive">+2.4%</div>
+                    </div>
+                </div>
+                <div class="watchlist-item">
+                    <div>
+                        <div class="stock-name">阿里巴巴</div>
+                        <div class="stock-symbol">9988.HK</div>
+                    </div>
+                    <div class="stock-price">
+                        <div class="price-value">76.80</div>
+                        <div class="price-change negative">-1.2%</div>
+                    </div>
+                </div>
+                <div class="watchlist-item">
+                    <div>
+                        <div class="stock-name">美團</div>
+                        <div class="stock-symbol">3690.HK</div>
+                    </div>
+                    <div class="stock-price">
+                        <div class="price-value">108.60</div>
+                        <div class="price-change negative">-3.8%</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Panel: Chart -->
+        <main class="center-panel">
+            <div class="toolbar">
+                <div class="timeframes">
+                    <button class="tf-btn" data-tf="1">1分</button>
+                    <button class="tf-btn" data-tf="5">5分</button>
+                    <button class="tf-btn" data-tf="15">15分</button>
+                    <button class="tf-btn active" data-tf="60">1小時</button>
+                    <button class="tf-btn" data-tf="D">日</button>
+                    <button class="tf-btn" data-tf="W">週</button>
+                    <button class="tf-btn" data-tf="M">月</button>
+                </div>
+                <div class="chart-tools">
+                    <button class="tool-btn active" id="cursorTool">🖱️ 游標</button>
+                    <button class="tool-btn" id="measureTool">📏 測量</button>
+                    <button class="tool-btn" onclick="openIndicatorModal()">📈 指標</button>
+                    <button class="tool-btn">⚙️ 設定</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div id="chart"></div>
+            </div>
+            <div class="indicators-bar">
+                <span style="color: var(--text-secondary); font-size: 0.75rem;">技術指標:</span>
+                <div class="indicator-toggle active" data-indicator="ma">
+                    <div class="indicator-color" style="background: var(--blue);"></div>
+                    <span>移動平均線</span>
+                </div>
+                <div class="indicator-toggle" data-indicator="bollinger">
+                    <div class="indicator-color" style="background: var(--purple);"></div>
+                    <span>布林通道</span>
+                </div>
+                <div class="indicator-toggle" data-indicator="rsi">
+                    <div class="indicator-color" style="background: var(--orange);"></div>
+                    <span>RSI</span>
+                </div>
+                <div class="indicator-toggle" data-indicator="macd">
+                    <div class="indicator-color" style="background: var(--cyan);"></div>
+                    <span>MACD</span>
+                </div>
+                <div class="indicator-toggle" data-indicator="volume">
+                    <div class="indicator-color" style="background: var(--text-secondary);"></div>
+                    <span>成交量</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel: Analysis -->
+        <aside class="right-panel">
+            <div class="stock-header">
+                <div class="stock-title" id="stockName">騰訊控股</div>
+                <div class="stock-subtitle" id="stockSymbol">0700.HK · 港股</div>
+            </div>
+            <div class="price-display">
+                <div class="current-price positive" id="currentPrice">412.40</div>
+                <div class="price-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">今日漲跌</span>
+                        <span class="stat-value positive" id="dayChange">+9.60 (+2.38%)</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">最高</span>
+                        <span class="stat-value" id="highPrice">415.20</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">最低</span>
+                        <span class="stat-value" id="lowPrice">401.00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="signals-panel">
+                <div class="panel-title">技術信號</div>
+                
+                <div class="signal-item">
+                    <div class="signal-icon buy">📈</div>
+                    <div class="signal-content">
+                        <div class="signal-title">移動平均線突破</div>
+                        <div class="signal-desc">價格突破 20 日均線</div>
+                    </div>
+                    <div class="signal-strength strength-strong">強</div>
+                </div>
+                
+                <div class="signal-item">
+                    <div class="signal-icon buy">📊</div>
+                    <div class="signal-content">
+                        <div class="signal-title">MACD 金叉</div>
+                        <div class="signal-desc">快線突破慢線，動能轉強</div>
+                    </div>
+                    <div class="signal-strength strength-strong">強</div>
+                </div>
+                
+                <div class="signal-item">
+                    <div class="signal-icon neutral">⚖️</div>
+                    <div class="signal-content">
+                        <div class="signal-title">RSI 中性</div>
+                        <div class="signal-desc">RSI 處於 45-55 區間</div>
+                    </div>
+                    <div class="signal-strength strength-weak">弱</div>
+                </div>
+                
+                <div class="signal-item">
+                    <div class="signal-icon sell">📉</div>
+                    <div class="signal-content">
+                        <div class="signal-title">成交量萎縮</div>
+                        <div class="signal-desc">成交量低於 20 日均量</div>
+                    </div>
+                    <div class="signal-strength strength-weak">弱</div>
+                </div>
+            </div>
+            
+            <div class="technical-summary">
+                <div class="panel-title">技術摘要</div>
+                
+                <div class="summary-row">
+                    <span class="summary-label">MA(5)</span>
+                    <span class="summary-value">408.32</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">MA(20)</span>
+                    <span class="summary-value">402.15</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">MA(60)</span>
+                    <span class="summary-value">398.80</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">RSI(14)</span>
+                    <span class="summary-value positive">58.4</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">MACD</span>
+                    <span class="summary-value positive">+2.34</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">布林帶(20,2)</span>
+                    <span class="summary-value">398.50 - 412.40 - 426.30</span>
+                </div>
+                
+                <div class="summary-row" style="margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--border);">
+                    <span class="summary-label">綜合評級</span>
+                    <span class="summary-value positive">買入 (BUY)</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Indicator Modal -->
+    <div class="modal" id="indicatorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">技術指標設定</div>
+                <button class="close-btn" onclick="closeIndicatorModal()">×</button>
+            </div>
+            <div class="indicator-list">
+                <div class="indicator-option active" data-indicator="ma">
+                    <div class="indicator-checkbox">✓</div>
+                    <div class="indicator-info">
+                        <h4>移動平均線 (MA)</h4>
+                        <p>顯示價格趨勢的平滑曲線，支援多條均線</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="ema">
+                    <div class="indicator-checkbox"></div>
+                    <div class="indicator-info">
+                        <h4>指數移動平均線 (EMA)</h4>
+                        <p>對近期價格給予更高權重的移動平均線</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option active" data-indicator="bollinger">
+                    <div class="indicator-checkbox">✓</div>
+                    <div class="indicator-info">
+                        <h4>布林通道 (Bollinger Bands)</h4>
+                        <p>顯示價格波動區間的通道指標</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="rsi">
+                    <div class="indicator-checkbox"></div>
+                    <div class="indicator-info">
+                        <h4>相對強弱指數 (RSI)</h4>
+                        <p>衡量價格變動速度的動量指標</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="macd">
+                    <div class="indicator-checkbox"></div>
+                    <div class="indicator-info">
+                        <h4>MACD</h4>
+                        <p>趨勢追蹤動量指標，顯示兩條均線關係</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="volume">
+                    <div class="indicator-checkbox">✓</div>
+                    <div class="indicator-info">
+                        <h4>成交量 (Volume)</h4>
+                        <p>顯示交易量的柱狀圖</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="stochastic">
+                    <div class="indicator-checkbox"></div>
+                    <div class="indicator-info">
+                        <h4>隨機指標 (Stochastic)</h4>
+                        <p>比較收盤價與價格區間的動量指標</p>
+                    </div>
+                </div>
+                
+                <div class="indicator-option" data-indicator="atr">
+                    <div class="indicator-checkbox"></div>
+                    <div class="indicator-info">
+                        <h4>真實波幅 (ATR)</h4>
+                        <p>衡量價格波動性的技術指標</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lightweight Charts
+        const chartContainer = document.getElementById('chart');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: {
+                background: { color: '#0d1117' },
+                textColor: '#8b949e',
+            },
+            grid: {
+                vertLines: { color: '#21262d' },
+                horzLines: { color: '#21262d' },
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+            },
+            rightPriceScale: {
+                borderColor: '#30363d',
+            },
+            timeScale: {
+                borderColor: '#30363d',
+                timeVisible: true,
+            },
+        });
+
+        // Candlestick Series
+        const candleSeries = chart.addCandlestickSeries({
+            upColor: '#3fb950',
+            downColor: '#f85149',
+            borderUpColor: '#3fb950',
+            borderDownColor: '#f85149',
+            wickUpColor: '#3fb950',
+            wickDownColor: '#f85149',
+        });
+
+        // Generate sample data
+        function generateCandleData(days = 100) {
+            const data = [];
+            let time = new Date();
+            time.setDate(time.getDate() - days);
+            
+            let basePrice = 400;
+            
+            for (let i = 0; i < days * 24; i++) {
+                const open = basePrice + (Math.random() - 0.5) * 10;
+                const close = open + (Math.random() - 0.5) * 8;
+                const high = Math.max(open, close) + Math.random() * 4;
+                const low = Math.min(open, close) - Math.random() * 4;
+                
+                data.push({
+                    time: time.getTime() / 1000,
+                    open: parseFloat(open.toFixed(2)),
+                    high: parseFloat(high.toFixed(2)),
+                    low: parseFloat(low.toFixed(2)),
+                    close: parseFloat(close.toFixed(2)),
+                });
+                
+                time.setHours(time.getHours() + 1);
+                basePrice = close;
+            }
+            
+            return data;
+        }
+
+        const candleData = generateCandleData(60);
+        candleSeries.setData(candleData);
+
+        // Add Moving Averages
+        const ma20Series = chart.addLineSeries({
+            color: '#58a6ff',
+            lineWidth: 2,
+            title: 'MA20',
+        });
+
+        const ma60Series = chart.addLineSeries({
+            color: '#a371f7',
+            lineWidth: 2,
+            title: 'MA60',
+        });
+
+        // Calculate MA
+        function calculateMA(data, period) {
+            const ma = [];
+            for (let i = period - 1; i < data.length; i++) {
+                let sum = 0;
+                for (let j = 0; j < period; j++) {
+                    sum += data[i - j].close;
+                }
+                ma.push({
+                    time: data[i].time,
+                    value: sum / period,
+                });
+            }
+            return ma;
+        }
+
+        ma20Series.setData(calculateMA(candleData, 20));
+        ma60Series.setData(calculateMA(candleData, 60));
+
+        // Volume Series
+        const volumeSeries = chart.addHistogramSeries({
+            color: '#8b949e',
+            priceFormat: { type: 'volume' },
+            priceScaleId: '',
+            scaleMargins: {
+                top: 0.85,
+                bottom: 0,
+            },
+        });
+
+        const volumeData = candleData.map(d => ({
+            time: d.time,
+            value: Math.floor(Math.random() * 10000000) + 5000000,
+            color: d.close > d.open ? 'rgba(63, 185, 80, 0.5)' : 'rgba(248, 81, 73, 0.5)',
+        }));
+
+        volumeSeries.setData(volumeData);
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            chart.applyOptions({
+                width: chartContainer.clientWidth,
+                height: chartContainer.clientHeight,
+            });
+        });
+
+        // Timeframe switching
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                // In real app, this would fetch new data for the timeframe
+                const newData = generateCandleData(
+                    this.dataset.tf === 'D' ? 180 :
+                    this.dataset.tf === 'W' ? 52 :
+                    this.dataset.tf === 'M' ? 24 : 30
+                );
+                candleSeries.setData(newData);
+                ma20Series.setData(calculateMA(newData, 20));
+                ma60Series.setData(calculateMA(newData, 60));
+            });
+        });
+
+        // Indicator toggles
+        document.querySelectorAll('.indicator-toggle').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                this.classList.toggle('active');
+                const indicator = this.dataset.indicator;
+                
+                if (indicator === 'ma') {
+                    ma20Series.applyOptions({
+                        visible: this.classList.contains('active')
+                    });
+                    ma60Series.applyOptions({
+                        visible: this.classList.contains('active')
+                    });
+                } else if (indicator === 'volume') {
+                    volumeSeries.applyOptions({
+                        visible: this.classList.contains('active')
+                    });
+                }
+            });
+        });
+
+        // Modal functions
+        function openIndicatorModal() {
+            document.getElementById('indicatorModal').classList.add('active');
+        }
+
+        function closeIndicatorModal() {
+            document.getElementById('indicatorModal').classList.remove('active');
+        }
+
+        // Indicator option selection
+        document.querySelectorAll('.indicator-option').forEach(option => {
+            option.addEventListener('click', function() {
+                this.classList.toggle('active');
+            });
+        });
+
+        // Tool buttons
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (!this.onclick) {
+                    document.querySelectorAll('.tool-btn').forEach(b => {
+                        if (!b.onclick) b.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                }
+            });
+        });
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const lastCandle = candleData[candleData.length - 1];
+            const change = (Math.random() - 0.5) * 2;
+            lastCandle.close = parseFloat((lastCandle.close + change).toFixed(2));
+            lastCandle.high = Math.max(lastCandle.high, lastCandle.close);
+            lastCandle.low = Math.min(lastCandle.low, lastCandle.close);
+            
+            candleSeries.update(lastCandle);
+            
+            // Update price display
+            const currentPriceEl = document.getElementById('currentPrice');
+            const dayChangeEl = document.getElementById('dayChange');
+            
+            currentPriceEl.textContent = lastCandle.close.toFixed(2);
+            
+            const changePercent = ((lastCandle.close - candleData[candleData.length - 20].open) / candleData[candleData.length - 20].open * 100);
+            const isPositive = changePercent >= 0;
+            
+            currentPriceEl.className = 'current-price ' + (isPositive ? 'positive' : 'negative');
+            dayChangeEl.className = 'stat-value ' + (isPositive ? 'positive' : 'negative');
+            dayChangeEl.textContent = (isPositive ? '+' : '') + changePercent.toFixed(2) + '%';
+        }, 3000);
+
+        // Watchlist interaction
+        document.querySelectorAll('.watchlist-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.watchlist-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Update stock info
+                const name = this.querySelector('.stock-name').textContent;
+                const symbol = this.querySelector('.stock-symbol').textContent;
+                
+                document.getElementById('stockName').textContent = name;
+                document.getElementById('stockSymbol').textContent = symbol + ' · 港股';
+                
+                // Generate new chart data for selected stock
+                const newData = generateCandleData(60);
+                candleSeries.setData(newData);
+                ma20Series.setData(calculateMA(newData, 20));
+                ma60Series.setData(calculateMA(newData, 60));
+            });
+        });
+    </script>
+</body>
+</html>
